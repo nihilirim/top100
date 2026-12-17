@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Top 100 - Ranking Game</title>
+    <meta name="description" content="Guess items on Top 100 lists and score points by their rank – alone or pass-the-phone with friends.">
+    <meta name="theme-color" content="#1A0B2E">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Main Menu -->
+        <div id="mainMenu" class="screen active">
+            <h1>TOP 100</h1>
+            <div class="subtitle" data-i18n="tagline">The Ultimate Ranking Game</div>
+            <div class="lang-toggle" role="group" aria-label="Sprache / Language">
+                <button class="lang-btn" data-lang="de" onclick="setLanguage('de')">DE</button>
+                <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+            </div>
+            <button class="btn btn-primary" onclick="startSingleSetup()" data-i18n="single">SINGLE PLAYER</button>
+            <button class="btn btn-primary btn-alt" onclick="showPlayersScreen()" data-i18n="multi">MULTIPLAYER</button>
+            <button class="btn btn-secondary" id="listsMenuBtn" onclick="showListsInfo()">LISTS</button>
+            <div class="hint lang-hint" data-i18n="langHint"></div>
+        </div>
+
+        <!-- Multiplayer: player names -->
+        <div id="playersScreen" class="screen">
+            <h1 data-i18n="players">PLAYERS</h1>
+            <div class="subtitle" data-i18n="playersIntro">Pass the phone around. Enter every player's name – the order below is the turn order.</div>
+            <div class="settings-card">
+                <div class="add-player">
+                    <input type="text" id="playerNameInput" class="setting-input" placeholder="Player name" data-i18n-ph="playerName" maxlength="16" autocomplete="off">
+                    <button class="btn btn-small" onclick="addPlayer()" data-i18n="add">ADD</button>
+                </div>
+                <div id="playerList" class="player-list"></div>
+                <div class="hint" id="playerHint"></div>
+            </div>
+            <button class="btn btn-primary" id="playersNextBtn" onclick="playersDone()" data-i18n="playersNext">NEXT: GAME SETUP</button>
+            <button class="btn btn-secondary" onclick="showScreen('mainMenu')" data-i18n="back">BACK</button>
+        </div>
+
+        <!-- Settings (shared) -->
+        <div id="settingsScreen" class="screen">
+            <h1 data-i18n="setup">GAME SETUP</h1>
+            <div class="subtitle" id="settingsSubtitle">Single player</div>
+
+            <div class="settings-card">
+                <div class="setting-group">
+                    <label class="setting-label" for="numRounds" data-i18n="rounds">Number of Rounds</label>
+                    <input type="number" id="numRounds" class="setting-input" value="5" min="1" max="50">
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label" for="maxRank" data-i18n="maxRank">Maximum Rank (Points Cutoff)</label>
+                    <input type="number" id="maxRank" class="setting-input" value="100" min="1" max="100">
+                    <div class="hint" data-i18n="maxRankHint">Answers ranked below this cutoff count as "not on the list".</div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label" data-i18n="mode">Game Mode</label>
+                    <div class="mode-toggle">
+                        <div class="mode-option active" id="classicMode" onclick="selectMode('classic')">
+                            <div class="mode-title" data-i18n="classic">CLASSIC</div>
+                            <div class="mode-desc" data-i18n-html="classicDesc">Rank 1 = 1 pt<br>Rank 100 = 100 pts</div>
+                        </div>
+                        <div class="mode-option" id="wagwanMode" onclick="selectMode('wagwan')">
+                            <div class="mode-title" data-i18n="wagwan">WAGWAN</div>
+                            <div class="mode-desc" data-i18n-html="wagwanDesc">Rank 1 = 100 pts<br>Rank 100 = 1 pt</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label" data-i18n="lastBonus">Last Round Bonus</label>
+                    <div class="mode-toggle three">
+                        <div class="mode-option active" data-mult="1" onclick="selectMultiplier(1)"><div class="mode-title">1×</div><div class="mode-desc" data-i18n="normal">normal</div></div>
+                        <div class="mode-option" data-mult="2" onclick="selectMultiplier(2)"><div class="mode-title">2×</div><div class="mode-desc" data-i18n="double">double points</div></div>
+                        <div class="mode-option" data-mult="3" onclick="selectMultiplier(3)"><div class="mode-title">3×</div><div class="mode-desc" data-i18n="triple">triple points</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="startGame()" data-i18n="start">START PLAYING</button>
+            <button class="btn btn-secondary" onclick="settingsBack()" data-i18n="back">BACK</button>
+        </div>
+
+        <!-- Single player: game -->
+        <div id="gameScreen" class="screen">
+            <div class="game-header">
+                <div class="round-counter" id="roundCounter">ROUND 1 / 5</div>
+                <div class="score-display" id="scoreDisplay">0 PTS</div>
+            </div>
+            <div class="bonus-banner" id="bonusBanner"></div>
+
+            <div class="question-card">
+                <div class="question-text" id="questionText"></div>
+                <div class="question-meta" id="questionMeta"></div>
+            </div>
+
+            <input type="text" id="guessInput" class="guess-input" placeholder="Enter your guess..." data-i18n-ph="guessPh" autocomplete="off">
+            <button class="btn btn-primary" id="submitBtn" onclick="submitGuess()" data-i18n="submitGuess">SUBMIT GUESS</button>
+
+            <div id="resultContainer"></div>
+
+            <button class="btn btn-secondary" onclick="confirmExit()" style="margin-top: 30px;" data-i18n="exit">EXIT GAME</button>
+        </div>
+
+        <!-- Single player: scoreboard -->
+        <div id="scoreboardScreen" class="screen">
+            <div class="scoreboard">
+                <div class="scoreboard-title" id="scoreboardTitle">ROUND COMPLETE</div>
+                <div class="final-score" id="finalScore">0</div>
+                <div class="subtitle" data-i18n="totalPts">Total Points</div>
+                <button class="btn btn-primary" id="nextBtn" onclick="onNextButton()" style="margin-top: 40px;">NEXT ROUND</button>
+            </div>
+        </div>
+
+        <!-- Multiplayer: question for everybody -->
+        <div id="mpQuestionScreen" class="screen">
+            <div class="game-header">
+                <div class="round-counter" id="mpRoundCounter">ROUND 1 / 5</div>
+            </div>
+            <div class="bonus-banner" id="mpBonusBanner"></div>
+            <div class="question-card">
+                <div class="question-text" id="mpQuestionText"></div>
+                <div class="question-meta" id="mpQuestionMeta"></div>
+            </div>
+            <div class="subtitle small" data-i18n="everyoneReads">Everyone reads the question. Then the phone goes round – one answer per player.</div>
+            <button class="btn btn-primary" id="mpStartTurnsBtn" onclick="mpShowHandoff()">LET'S GO</button>
+            <button class="btn btn-secondary" onclick="confirmExit()" style="margin-top: 30px;" data-i18n="exit">EXIT GAME</button>
+        </div>
+
+        <!-- Multiplayer: hand the phone over -->
+        <div id="mpHandoffScreen" class="screen">
+            <div class="handoff">
+                <div class="handoff-label" data-i18n="passTo">PASS THE PHONE TO</div>
+                <div class="handoff-name" id="mpHandoffName"></div>
+                <div class="subtitle small" id="mpHandoffInfo"></div>
+                <button class="btn btn-primary" id="mpReadyBtn" onclick="mpStartTurn()" data-i18n="ready">I'M READY</button>
+            </div>
+            <button class="btn btn-secondary" onclick="confirmExit()" style="margin-top: 30px;" data-i18n="exit">EXIT GAME</button>
+        </div>
+
+        <!-- Multiplayer: a player's turn -->
+        <div id="mpTurnScreen" class="screen">
+            <div class="game-header">
+                <div class="round-counter" id="mpTurnRound"></div>
+                <div class="turn-player" id="mpTurnPlayer"></div>
+            </div>
+            <div class="question-card">
+                <div class="question-text" id="mpTurnQuestion"></div>
+            </div>
+            <input type="text" id="mpGuessInput" class="guess-input" placeholder="Your answer..." data-i18n-ph="yourAnswer" autocomplete="off">
+            <button class="btn btn-primary" id="mpSubmitBtn" onclick="mpSubmitGuess()" data-i18n="submit">SUBMIT</button>
+            <div id="mpResultContainer"></div>
+            <button class="btn btn-primary" id="mpDoneBtn" onclick="mpEndTurn()" style="display:none">DONE – PASS ON</button>
+        </div>
+
+        <!-- Multiplayer: round resolution -->
+        <div id="mpResolutionScreen" class="screen">
+            <h1 class="h1-small" data-i18n="roundResults">ROUND RESULTS</h1>
+            <div class="subtitle small" id="mpResolutionQuestion"></div>
+            <div id="mpResolutionTable" class="results-table"></div>
+            <details class="full-list">
+                <summary data-i18n="showAll">Show the whole top 100</summary>
+                <div id="mpResolutionList"></div>
+            </details>
+            <button class="btn btn-primary" onclick="mpShowStandings()" data-i18n="standingsBtn">STANDINGS</button>
+        </div>
+
+        <!-- Multiplayer: standings / final ranking -->
+        <div id="mpStandingsScreen" class="screen">
+            <h1 class="h1-small" id="mpStandingsTitle">STANDINGS</h1>
+            <div class="subtitle small" id="mpStandingsSubtitle"></div>
+            <div id="mpWinner" class="winner"></div>
+            <div id="mpStandingsTable" class="results-table"></div>
+            <button class="btn btn-primary" id="mpStandingsBtn" onclick="mpStandingsNext()">NEXT ROUND</button>
+            <button class="btn btn-secondary" id="mpRematchBtn" onclick="mpRematch()" style="display:none" data-i18n="rematch">PLAY AGAIN (SAME PLAYERS)</button>
+        </div>
+
+        <!-- Lists overview -->
+        <div id="listsInfoScreen" class="screen">
+            <h1 data-i18n="lists">LISTS</h1>
+            <div class="subtitle" id="listsInfoSubtitle">Tap a list to view it</div>
+            <div id="listsInfoContainer" class="lists-grid"></div>
+            <button class="btn btn-secondary" onclick="showScreen('mainMenu')" style="margin-top: 30px;" data-i18n="backMenu">BACK TO MENU</button>
+        </div>
+
+        <!-- List details -->
+        <div id="listDetailsScreen" class="screen">
+            <h1 id="listDetailsTitle" class="h1-small">List Details</h1>
+            <div class="subtitle" id="listDetailsQuestion"></div>
+            <div class="list-source" id="listDetailsSource"></div>
+            <div class="settings-card list-scroll">
+                <div id="listDetailsContent"></div>
+            </div>
+            <button class="btn btn-secondary" onclick="showScreen('listsInfoScreen')" style="margin-top: 20px;" data-i18n="backLists">BACK TO LISTS</button>
+        </div>
+    </div>
+
+    <!-- Exit confirmation dialog -->
+    <div id="exitModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+        <div class="modal">
+            <div class="modal-title" id="exitTitle" data-i18n="exitTitle">EXIT GAME?</div>
+            <div class="modal-text" data-i18n="exitText">Are you sure you want to exit? Your progress will be lost.</div>
+            <button class="btn btn-danger" onclick="exitGame()" data-i18n="exitYes">YES, EXIT</button>
+            <button class="btn btn-secondary" onclick="closeExitModal()" data-i18n="exitNo">KEEP PLAYING</button>
+        </div>
+    </div>
+
+    <script src="js/lists.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
